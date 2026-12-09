@@ -38,15 +38,17 @@ final class FlightViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .black
 
-        previewView.frame = view.bounds
-        previewView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Превью и OSD занимают одну и ту же рамку 16:9 (как кадр записи),
+        // поэтому на экране видно ровно то, что попадает в файл.
         previewView.previewLayer.session = camera.session
-        previewView.previewLayer.videoGravity = .resizeAspectFill
+        previewView.previewLayer.videoGravity = .resizeAspect
+        previewView.frame = videoRect()
         view.addSubview(previewView)
 
-        osd.frame = view.bounds
-        osd.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        osd.frame = videoRect()
         view.addSubview(osd)
+
+        camera.overlay = osd.videoOverlay
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(handleScreenTap))
         tap.cancelsTouchesInView = false
@@ -70,9 +72,32 @@ final class FlightViewController: UIViewController {
         bootstrap()
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let rect = videoRect()
+        previewView.frame = rect
+        osd.frame = rect
+    }
+
     deinit {
         NotificationCenter.default.removeObserver(self)
         recordTimer?.invalidate()
+    }
+
+    /// Рамка кадра 16:9, вписанная в экран по центру.
+    private func videoRect() -> CGRect {
+        let bounds = view.bounds
+        let aspect: CGFloat = 16.0 / 9.0
+        var w = bounds.width
+        var h = w / aspect
+        if h > bounds.height {
+            h = bounds.height
+            w = h * aspect
+        }
+        return CGRect(x: (bounds.width - w) / 2,
+                      y: (bounds.height - h) / 2,
+                      width: w,
+                      height: h)
     }
 
     // MARK: Привязка колбэков
@@ -183,7 +208,7 @@ final class FlightViewController: UIViewController {
             return
         }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        osd.setRecordEnabled(false)       // до ответа делегата
+        osd.setRecordEnabled(false)       // до ответа камеры
         if isRecording {
             camera.stopRecording()
         } else {
@@ -216,7 +241,6 @@ final class FlightViewController: UIViewController {
         recordStartDate = nil
         osd.setRecordEnabled(true)
         osd.setRecording(false, elapsed: 0)
-
         peekWorkItem?.cancel()
         peeking = false
         updateControls()
@@ -228,7 +252,7 @@ final class FlightViewController: UIViewController {
                 guard let self = self else { return }
                 switch outcome {
                 case .savedToPhotos:
-                    self.osd.showMessage("ВИДЕО СОХРАНЕНО В ФОТО")
+                    self.osd.showMessage("ВИДЕО С OSD СОХРАНЕНО В ФОТО")
                 case .savedToFiles:
                     self.osd.showMessage("НЕТ ДОСТУПА К ФОТО. ВИДЕО В «ФАЙЛАХ» → FPV OSD", duration: 6)
                 case .failed(let error):
@@ -277,6 +301,7 @@ final class FlightViewController: UIViewController {
         peeking = true
         updateControls()
         peekWorkItem?.cancel()
+
         let item = DispatchWorkItem { [weak self] in
             self?.peeking = false
             self?.updateControls()
