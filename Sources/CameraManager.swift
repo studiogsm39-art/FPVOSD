@@ -408,7 +408,7 @@ final class CameraManager: NSObject,
 
         var aIn: AVAssetWriterInput?
         if hasAudioOutput {
-            var settings = audioOutput.recommendedAudioSettingsForAssetWriter(writingTo: .mov) as? [String: Any]
+            var settings = audioOutput.recommendedAudioSettingsForAssetWriter(writingTo: .mov)
             if settings == nil {
                 settings = [
                     AVFormatIDKey: kAudioFormatMPEG4AAC,
