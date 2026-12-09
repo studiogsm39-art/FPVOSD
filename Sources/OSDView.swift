@@ -1,8 +1,6 @@
-
 import UIKit
 
 // MARK: - Индикатор уровня GPS-сигнала
-
 final class SignalBarsView: UIView {
     var bars: Int = 0 {
         didSet {
@@ -29,7 +27,6 @@ final class SignalBarsView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
-
         ctx.saveGState()
         HUDStyle.applyShadow(to: ctx)
 
@@ -38,14 +35,12 @@ final class SignalBarsView: UIView {
 
         for i in 0..<4 {
             let h = 4 + CGFloat(i) * 3
-
             let r = CGRect(
                 x: CGFloat(i) * (barW + gap),
                 y: bounds.height - h - 0.5,
                 width: barW,
                 height: h
             )
-
             (i < bars ? color : color.withAlphaComponent(0.3)).setFill()
             UIBezierPath(roundedRect: r, cornerRadius: 1).fill()
         }
@@ -55,7 +50,6 @@ final class SignalBarsView: UIView {
 }
 
 // MARK: - Иконка батареи
-
 final class BatteryView: UIView {
     var level: Float? {
         didSet { setNeedsDisplay() }
@@ -82,7 +76,6 @@ final class BatteryView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
-
         ctx.saveGState()
         HUDStyle.applyShadow(to: ctx)
 
@@ -100,7 +93,6 @@ final class BatteryView: UIView {
             roundedRect: body,
             cornerRadius: 2.5
         )
-
         outline.lineWidth = 1.5
         tint.setStroke()
         outline.stroke()
@@ -114,20 +106,17 @@ final class BatteryView: UIView {
             ),
             cornerRadius: 1
         )
-
         tint.setFill()
         nub.fill()
 
         if let lv = level {
             let inner = body.insetBy(dx: 3, dy: 3)
-
             let fill = CGRect(
                 x: inner.minX,
                 y: inner.minY,
                 width: max(1, inner.width * CGFloat(max(0, min(1, lv)))),
                 height: inner.height
             )
-
             UIBezierPath(
                 roundedRect: fill,
                 cornerRadius: 1
@@ -137,7 +126,6 @@ final class BatteryView: UIView {
         if charging {
             let mx = body.midX
             let my = body.midY
-
             let bolt = UIBezierPath()
             bolt.move(to: CGPoint(x: mx + 1.5, y: my - 5))
             bolt.addLine(to: CGPoint(x: mx - 3, y: my + 0.5))
@@ -146,7 +134,6 @@ final class BatteryView: UIView {
             bolt.addLine(to: CGPoint(x: mx + 3, y: my - 0.5))
             bolt.addLine(to: CGPoint(x: mx + 0.3, y: my - 0.5))
             bolt.close()
-
             UIColor.black.withAlphaComponent(0.85).setFill()
             bolt.fill()
         }
@@ -156,7 +143,6 @@ final class BatteryView: UIView {
 }
 
 // MARK: - Кнопка записи
-
 final class RecordButton: UIControl {
     var ringColor: UIColor = .white {
         didSet { ring.strokeColor = ringColor.cgColor }
@@ -172,7 +158,6 @@ final class RecordButton: UIControl {
         ring.path = UIBezierPath(
             ovalIn: CGRect(x: 2, y: 2, width: 60, height: 60)
         ).cgPath
-
         ring.fillColor = UIColor.black.withAlphaComponent(0.25).cgColor
         ring.strokeColor = ringColor.cgColor
         ring.lineWidth = 3
@@ -180,14 +165,12 @@ final class RecordButton: UIControl {
         ring.shadowOpacity = 0.8
         ring.shadowRadius = 2
         ring.shadowOffset = CGSize(width: 0, height: 1)
-
         layer.addSublayer(ring)
 
         inner.frame = CGRect(x: 8, y: 8, width: 48, height: 48)
         inner.backgroundColor = .systemRed
         inner.layer.cornerRadius = 24
         inner.isUserInteractionEnabled = false
-
         addSubview(inner)
     }
 
@@ -203,16 +186,13 @@ final class RecordButton: UIControl {
 
     func setRecording(_ on: Bool) {
         guard on != recording else { return }
-
         recording = on
 
         let newRadius: CGFloat = on ? 10 : 24
-
         let animation = CABasicAnimation(keyPath: "cornerRadius")
         animation.fromValue = inner.layer.cornerRadius
         animation.toValue = newRadius
         animation.duration = 0.2
-
         inner.layer.add(animation, forKey: "cornerRadius")
         inner.layer.cornerRadius = newRadius
 
@@ -225,13 +205,16 @@ final class RecordButton: UIControl {
 }
 
 // MARK: - Основной OSD
-
+/// Экранная версия OSD. Должна занимать ровно рамку видео 16:9.
+/// Для записи то же состояние отправляется в `videoOverlay`.
 final class OSDView: UIView {
-
     var onRecordTap: (() -> Void)?
     var onHideTap: (() -> Void)?
     var onColorTap: (() -> Void)?
     var onAltitudeReset: (() -> Void)?
+
+    /// Рендерер, который рисует этот же OSD в кадры записи.
+    let videoOverlay = OSDRenderer()
 
     private static let paletteKey = "fpv.hud.paletteIndex"
 
@@ -248,39 +231,33 @@ final class OSDView: UIView {
 
     private let horizon = HorizonView()
     private let crosshair = CAShapeLayer()
-
     private let speedTape = TapeView()
     private let altTape = TapeView()
-
     private let speedCaption = UILabel()
     private let altCaption = UILabel()
     private let speedWarning = UILabel()
-
     private let recDot = UIView()
     private let recLabel = UILabel()
     private let attitudeLabel = UILabel()
-
     private let signalView = SignalBarsView()
     private let gpsLabel = UILabel()
-
     private let batteryView = BatteryView()
     private let batteryLabel = UILabel()
-
     private let infoLabel = UILabel()
     private let toastLabel = UILabel()
-
     private let controls = UIView()
     private let recordButton = RecordButton()
     private let hideButton = UIButton(type: .system)
     private let colorButton = UIButton(type: .system)
 
     private var hudLabels: [UILabel] = []
-
     private var lastStatus = TelemetryStatus()
     private var lastRollInt = Int.max
     private var lastPitchInt = Int.max
-
     private var displayLink: CADisplayLink?
+
+    private var infoText = ""
+    private var cleanOn = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -288,7 +265,6 @@ final class OSDView: UIView {
         let saved = UserDefaults.standard.integer(
             forKey: OSDView.paletteKey
         )
-
         paletteIndex = (saved >= 0 && saved < OSDView.palette.count)
             ? saved
             : 0
@@ -317,7 +293,6 @@ final class OSDView: UIView {
         crosshair.bounds = CGRect(x: 0, y: 0, width: 80, height: 80)
 
         let c = UIBezierPath()
-
         c.append(
             UIBezierPath(
                 arcCenter: CGPoint(x: 40, y: 40),
@@ -327,13 +302,10 @@ final class OSDView: UIView {
                 clockwise: true
             )
         )
-
         c.move(to: CGPoint(x: 40 - 36, y: 40))
         c.addLine(to: CGPoint(x: 40 - 15, y: 40))
-
         c.move(to: CGPoint(x: 40 + 15, y: 40))
         c.addLine(to: CGPoint(x: 40 + 36, y: 40))
-
         c.move(to: CGPoint(x: 40, y: 40 + 15))
         c.addLine(to: CGPoint(x: 40, y: 40 + 25))
 
@@ -342,7 +314,6 @@ final class OSDView: UIView {
         crosshair.shadowOpacity = 0.85
         crosshair.shadowRadius = 1.5
         crosshair.shadowOffset = CGSize(width: 0, height: 1)
-
         layer.addSublayer(crosshair)
 
         speedTape.side = .left
@@ -359,7 +330,6 @@ final class OSDView: UIView {
         altTape.pointsPerUnit = 7
         altTape.valueFormat = "%.1f"
         altTape.isUserInteractionEnabled = true
-
         altTape.addGestureRecognizer(
             UILongPressGestureRecognizer(
                 target: self,
@@ -408,8 +378,8 @@ final class OSDView: UIView {
 
         recDot.isUserInteractionEnabled = false
         recDot.backgroundColor = UIColor.white.withAlphaComponent(0.5)
-        addSubview(recDot)
 
+        addSubview(recDot)
         addSubview(signalView)
         addSubview(batteryView)
 
@@ -463,7 +433,7 @@ final class OSDView: UIView {
 
         controls.addSubview(recordButton)
 
-        // Уведомления
+        // Уведомления (только на экране, в видео не попадают)
         toastLabel.font = HUDStyle.font(12, .semibold)
         toastLabel.textColor = .white
         toastLabel.textAlignment = .center
@@ -473,10 +443,10 @@ final class OSDView: UIView {
         toastLabel.clipsToBounds = true
         toastLabel.alpha = 0
         toastLabel.isUserInteractionEnabled = false
-
         addSubview(toastLabel)
 
         applyColor()
+        pushInfo()
     }
 
     private func style(
@@ -489,7 +459,6 @@ final class OSDView: UIView {
         label.font = HUDStyle.font(size, weight)
         label.textAlignment = alignment
         label.isUserInteractionEnabled = false
-
         label.layer.shadowColor = UIColor.black.cgColor
         label.layer.shadowOpacity = 0.9
         label.layer.shadowRadius = 1.5
@@ -509,18 +478,16 @@ final class OSDView: UIView {
         }
 
         crosshair.strokeColor = color.cgColor
-
         speedTape.color = color
         altTape.color = color
         horizon.color = color
-
         signalView.color = color
         batteryView.color = color
-
         hideButton.tintColor = color
         colorButton.tintColor = color
         recordButton.ringColor = color
 
+        videoOverlay.setColor(color)
         refreshBatteryLabelColor()
     }
 
@@ -531,155 +498,51 @@ final class OSDView: UIView {
         batteryLabel.textColor = low ? .systemRed : hudColor
     }
 
+    private func pushInfo() {
+        videoOverlay.setInfo(infoText, visible: !cleanOn)
+    }
+
     // MARK: Layout
 
     override func layoutSubviews() {
         super.layoutSubviews()
 
+        // Раскладка общая с рендером записи (OSDLayout).
+        // Safe area не учитывается: OSD привязан к кадру видео 16:9.
+        let L = OSDLayout(size: bounds.size)
         let W = bounds.width
         let H = bounds.height
 
-        let insets = safeAreaInsets
+        videoOverlay.setCanvas(bounds.size)
 
-        let left = max(insets.left, 0) + 20
-        let right = W - max(insets.right, 0) - 20
-        let top = max(insets.top, 0) + 10
-        let bottom = H - max(insets.bottom, 0) - 12
-
-        // Верхняя панель
-        recDot.frame = CGRect(
-            x: left,
-            y: top + 5,
-            width: 12,
-            height: 12
-        )
-
+        recDot.frame = L.recDot
         recDot.layer.cornerRadius = 6
+        recLabel.frame = L.recLabel
+        attitudeLabel.frame = L.attitudeLabel
+        batteryLabel.frame = L.batteryLabel
+        batteryView.frame = L.batteryIcon
+        gpsLabel.frame = L.gpsLabel
+        signalView.frame = L.signalBars
 
-        recLabel.frame = CGRect(
-            x: left + 20,
-            y: top,
-            width: 130,
-            height: 22
-        )
-
-        attitudeLabel.frame = CGRect(
-            x: W / 2 - 90,
-            y: top,
-            width: 180,
-            height: 22
-        )
-
-        batteryLabel.frame = CGRect(
-            x: right - 44,
-            y: top,
-            width: 44,
-            height: 22
-        )
-
-        batteryView.frame = CGRect(
-            x: batteryLabel.frame.minX - 32,
-            y: top + 4,
-            width: 28,
-            height: 14
-        )
-
-        gpsLabel.frame = CGRect(
-            x: batteryView.frame.minX - 8 - 66,
-            y: top,
-            width: 66,
-            height: 22
-        )
-
-        signalView.frame = CGRect(
-            x: gpsLabel.frame.minX - 24,
-            y: top + 4,
-            width: 20,
-            height: 14
-        )
-
-        // Шкалы
-        let tapeW: CGFloat = 84
-        let tapeH = min(230, H - 150)
-        let midY = H / 2
-
-        speedTape.frame = CGRect(
-            x: left,
-            y: midY - tapeH / 2,
-            width: tapeW,
-            height: tapeH
-        )
-
-        altTape.frame = CGRect(
-            x: right - tapeW,
-            y: midY - tapeH / 2,
-            width: tapeW,
-            height: tapeH
-        )
-
-        speedCaption.frame = CGRect(
-            x: speedTape.frame.minX,
-            y: speedTape.frame.minY - 20,
-            width: tapeW,
-            height: 16
-        )
-
-        altCaption.frame = CGRect(
-            x: altTape.frame.minX,
-            y: altTape.frame.minY - 20,
-            width: tapeW,
-            height: 16
-        )
-
-        speedWarning.frame = CGRect(
-            x: speedTape.frame.minX - 10,
-            y: speedTape.frame.maxY + 4,
-            width: tapeW + 20,
-            height: 18
-        )
-
-        // Горизонт: центр совпадает с прицелом
-        let halfW = min(
-            W / 2 - speedTape.frame.maxX,
-            altTape.frame.minX - W / 2
-        ) - 8
-
-        let hh = max(100, H - 160)
-
-        horizon.frame = CGRect(
-            x: W / 2 - max(60, halfW),
-            y: H / 2 - hh / 2,
-            width: max(120, halfW * 2),
-            height: hh
-        )
+        speedTape.frame = L.speedTape
+        altTape.frame = L.altTape
+        speedCaption.frame = L.speedCaption
+        altCaption.frame = L.altCaption
+        speedWarning.frame = L.speedWarning
+        horizon.frame = L.horizon
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-
         crosshair.position = CGPoint(
             x: W / 2,
             y: H / 2
         )
-
         CATransaction.commit()
 
-        infoLabel.frame = CGRect(
-            x: left,
-            y: bottom - 14,
-            width: 240,
-            height: 14
-        )
+        infoLabel.frame = L.info
 
         // Кнопки
-        let controlsW: CGFloat = 220
-        let controlsH: CGFloat = 64
-
-        controls.frame = CGRect(
-            x: (W - controlsW) / 2,
-            y: bottom - controlsH,
-            width: controlsW,
-            height: controlsH
-        )
+        controls.frame = L.controls
 
         colorButton.frame = CGRect(
             x: 0,
@@ -725,10 +588,8 @@ final class OSDView: UIView {
                 target: self,
                 selector: #selector(stepTapes)
             )
-
             link.preferredFramesPerSecond = 30
             link.add(to: .main, forMode: .common)
-
             displayLink = link
         } else {
             displayLink?.invalidate()
@@ -748,6 +609,7 @@ final class OSDView: UIView {
             roll: roll,
             pitchDeg: pitchDeg
         )
+        videoOverlay.setAttitude(roll: roll, pitchDeg: pitchDeg)
 
         let r = Int((roll * 180 / Double.pi).rounded())
         let p = Int(pitchDeg.rounded())
@@ -766,6 +628,7 @@ final class OSDView: UIView {
 
     func updateTelemetry(_ s: TelemetryStatus) {
         lastStatus = s
+        videoOverlay.setStatus(s)
 
         speedTape.setValue(s.speedKmh)
         altTape.setValue(s.altitude)
@@ -774,11 +637,9 @@ final class OSDView: UIView {
         case .locked:
             gpsLabel.text = "GPS"
             speedWarning.text = ""
-
         case .searching:
             gpsLabel.text = "NO GPS"
             speedWarning.text = "NO GPS FIX"
-
         case .denied:
             gpsLabel.text = "GPS OFF"
             speedWarning.text = "GPS OFF"
@@ -789,10 +650,8 @@ final class OSDView: UIView {
         switch s.altitudeSource {
         case .barometer:
             altCaption.text = "ALT M BARO"
-
         case .gps:
             altCaption.text = "ALT M GPS"
-
         case .none:
             altCaption.text = "ALT M"
         }
@@ -805,7 +664,6 @@ final class OSDView: UIView {
 
         batteryView.level = s.batteryLevel
         batteryView.charging = s.isCharging
-
         refreshBatteryLabelColor()
     }
 
@@ -814,25 +672,21 @@ final class OSDView: UIView {
         elapsed: TimeInterval
     ) {
         if recording {
-            recLabel.text = "REC " + OSDView.format(elapsed)
+            recLabel.text = "REC " + OSDRenderer.formatElapsed(elapsed)
             recDot.backgroundColor = .systemRed
 
             if recDot.layer.animation(forKey: "blink") == nil {
                 let blink = CABasicAnimation(keyPath: "opacity")
-
                 blink.fromValue = 1.0
                 blink.toValue = 0.1
                 blink.duration = 0.5
                 blink.autoreverses = true
                 blink.repeatCount = .infinity
-
                 recDot.layer.add(blink, forKey: "blink")
             }
         } else {
             recLabel.text = "STBY"
-
             recDot.layer.removeAnimation(forKey: "blink")
-
             recDot.backgroundColor = UIColor.white.withAlphaComponent(0.5)
         }
 
@@ -875,10 +729,14 @@ final class OSDView: UIView {
         )
 
         infoLabel.isHidden = on
+        cleanOn = on
+        pushInfo()
     }
 
     func setInfo(_ text: String) {
         infoLabel.text = text
+        infoText = text
+        pushInfo()
     }
 
     func showMessage(
@@ -899,7 +757,7 @@ final class OSDView: UIView {
         size.width = min(maxWidth, size.width + 24)
         size.height += 12
 
-        let y = max(safeAreaInsets.top, 0) + 46
+        let y: CGFloat = 46
 
         toastLabel.frame = CGRect(
             x: (bounds.width - size.width) / 2,
@@ -919,18 +777,6 @@ final class OSDView: UIView {
                 self.toastLabel.alpha = 0
             }
         )
-    }
-
-    private static func format(_ elapsed: TimeInterval) -> String {
-        let total = max(0, Int(elapsed))
-
-        let h = total / 3600
-        let m = (total % 3600) / 60
-        let s = total % 60
-
-        return h > 0
-            ? String(format: "%d:%02d:%02d", h, m, s)
-            : String(format: "%02d:%02d", m, s)
     }
 
     // MARK: Действия
