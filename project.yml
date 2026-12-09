@@ -1,0 +1,50 @@
+name: FPVOSD
+
+options:
+  bundleIdPrefix: com.fpvosd
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_BITCODE: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+
+targets:
+  FPVOSD:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: FPVOSD
+        PRODUCT_BUNDLE_IDENTIFIER: com.fpvosd.app
+        TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Config/Info.plist
+      properties:
+        CFBundleDisplayName: FPV OSD
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeRight
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        NSCameraUsageDescription: "Камера нужна для показа и записи видео с OSD-экраном."
+        NSMicrophoneUsageDescription: "Микрофон нужен для записи звука вместе с видео."
+        NSLocationWhenInUseUsageDescription: "GPS нужен для отображения скорости на экране."
+        NSMotionUsageDescription: "Датчики движения и барометр нужны для горизонта и высоты."
+        NSPhotoLibraryAddUsageDescription: "Приложение сохраняет записанные видео в Фотопленку."
+        NSPhotoLibraryUsageDescription: "Приложение сохраняет записанные видео в Фотопленку."
