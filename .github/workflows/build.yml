@@ -1,55 +1,66 @@
 
-name: Build unsigned IPA
+name: Build FPVOSD Unsigned IPA
 
 on:
-  push:
-    branches: [ main, master ]
   workflow_dispatch:
+
+concurrency:
+  group: build-fpvosd-ipa
+  cancel-in-progress: true
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    timeout-minutes: 25
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Xcode version
-        run: xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Generate Xcode project
+      - name: Generate Xcode Project
         run: xcodegen generate
 
-      - name: Build (no code signing)
+      - name: Check generated project
         run: |
-          xcodebuild \
+          ls -la
+          xcodebuild -list -project FPVOSD.xcodeproj
+
+      - name: Build Application (.app)
+        run: |
+          xcodebuild clean build \
             -project FPVOSD.xcodeproj \
             -scheme FPVOSD \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
+            -derivedDataPath derived_data \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            build
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
 
-      - name: Package IPA
+      - name: Package into IPA
         run: |
-          APP_PATH="build/Build/Products/Release-iphoneos/FPVOSD.app"
-          test -d "$APP_PATH"
-          rm -rf Payload FPVOSD.ipa
-          mkdir Payload
-          cp -R "$APP_PATH" Payload/
-          zip -qry FPVOSD.ipa Payload
-          ls -la FPVOSD.ipa
+          APP_PATH=$(find derived_data/Build/Products/Release-iphoneos -name "*.app" -type d | head -n 1)
 
-      - name: Upload IPA artifact
+          if [ -z "$APP_PATH" ]; then
+            echo "Error: .app file not found!"
+            exit 1
+          fi
+
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -r FPVOSD.ipa Payload
+          rm -rf Payload
+
+      - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: FPVOSD-ipa
+          name: FPVOSD-Unsigned
           path: FPVOSD.ipa
+          retention-days: 14
           if-no-files-found: error
+
