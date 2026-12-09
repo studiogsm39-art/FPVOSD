@@ -1,12 +1,13 @@
+
 import UIKit
 
 enum HUDStyle {
-    static func shadow() -> NSShadow {
-        let shadow = NSShadow()
-        shadow.shadowOffset = CGSize(width: 0, height: 1)
-        shadow.shadowBlurRadius = 2
-        shadow.shadowColor = UIColor.black.withAlphaComponent(0.85)
-        return shadow
+    static func applyShadow(to context: CGContext) {
+        context.setShadow(
+            offset: CGSize(width: 0, height: 1),
+            blur: 2,
+            color: UIColor.black.withAlphaComponent(0.85).cgColor
+        )
     }
 
     static func font(_ size: CGFloat, _ weight: UIFont.Weight = .semibold) -> UIFont {
@@ -38,13 +39,20 @@ final class TapeView: UIView {
         backgroundColor = .clear
         isOpaque = false
         contentMode = .redraw
-        maskLayer.colors = [UIColor.clear.cgColor, UIColor.black.cgColor,
-                            UIColor.black.cgColor, UIColor.clear.cgColor]
+
+        maskLayer.colors = [
+            UIColor.clear.cgColor,
+            UIColor.black.cgColor,
+            UIColor.black.cgColor,
+            UIColor.clear.cgColor
+        ]
         maskLayer.locations = [0, 0.2, 0.8, 1]
         layer.mask = maskLayer
     }
 
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -59,7 +67,9 @@ final class TapeView: UIView {
     /// Плавное движение шкалы, вызывается из CADisplayLink.
     func step() {
         guard let goal = target else { return }
+
         let delta = goal - shown
+
         if abs(delta) > 0.002 {
             shown += delta * 0.25
             setNeedsDisplay()
@@ -72,19 +82,27 @@ final class TapeView: UIView {
     override func draw(_ rect: CGRect) {
         guard let ctx = UIGraphicsGetCurrentContext() else { return }
 
-        let w = bounds.width, h = bounds.height, midY = h / 2
+        let w = bounds.width
+        let h = bounds.height
+        let midY = h / 2
+
         let isLeft = side == .left
         let baseX: CGFloat = isLeft ? w - 2 : 2
         let dir: CGFloat = isLeft ? -1 : 1
 
         ctx.saveGState()
-        HUDStyle.shadow().set()
+        HUDStyle.applyShadow(to: ctx)
+
         color.setStroke()
 
         let ticks = UIBezierPath()
         ticks.lineWidth = 1.5
         ticks.lineCapStyle = .round
-        let labelAttrs: [NSAttributedString.Key: Any] = [.font: labelFont, .foregroundColor: color]
+
+        let labelAttrs: [NSAttributedString.Key: Any] = [
+            .font: labelFont,
+            .foregroundColor: color
+        ]
 
         let half = Double(midY / pointsPerUnit) + minorStep * 2
         let first = Int(floor((shown - half) / minorStep))
@@ -94,28 +112,43 @@ final class TapeView: UIView {
         if first <= last {
             for n in first...last {
                 let value = Double(n) * minorStep
-                if let minimum = minValue, value < minimum - 0.0001 { continue }
+
+                if let minimum = minValue, value < minimum - 0.0001 {
+                    continue
+                }
+
                 let y = midY - CGFloat(value - shown) * pointsPerUnit
                 let isMajor = n % majorEvery == 0
                 let length: CGFloat = isMajor ? 12 : 6
+
                 ticks.move(to: CGPoint(x: baseX, y: y))
                 ticks.addLine(to: CGPoint(x: baseX + dir * length, y: y))
 
                 if isMajor {
                     let text = String(format: "%.0f", value) as NSString
                     let size = text.size(withAttributes: labelAttrs)
+
                     let anchor = baseX + dir * (length + 5)
                     let x = isLeft ? anchor - size.width : anchor
-                    text.draw(at: CGPoint(x: x, y: y - size.height / 2), withAttributes: labelAttrs)
+
+                    text.draw(
+                        at: CGPoint(x: x, y: y - size.height / 2),
+                        withAttributes: labelAttrs
+                    )
                 }
             }
         }
+
         ticks.stroke()
 
         // Рамка с текущим значением и указателем
-        func X(_ x: CGFloat) -> CGFloat { return isLeft ? x : w - x }
+        func X(_ x: CGFloat) -> CGFloat {
+            return isLeft ? x : w - x
+        }
+
         let boxH: CGFloat = 28
-        let top = midY - boxH / 2, bottom = midY + boxH / 2
+        let top = midY - boxH / 2
+        let bottom = midY + boxH / 2
         let notch: CGFloat = 14
         let bodyEnd = w - notch - 2
 
@@ -128,22 +161,38 @@ final class TapeView: UIView {
         box.addLine(to: CGPoint(x: X(bodyEnd), y: bottom))
         box.addLine(to: CGPoint(x: X(0), y: bottom))
         box.close()
+
         box.lineWidth = 1.5
         box.lineJoinStyle = .round
 
         UIColor.black.withAlphaComponent(0.4).setFill()
         box.fill()
+
         color.setStroke()
         box.stroke()
 
-        let text: String = target.map { String(format: valueFormat, $0) } ?? "--"
-        let valueAttrs: [NSAttributedString.Key: Any] = [.font: valueFont, .foregroundColor: color]
+        let text: String = target.map {
+            String(format: valueFormat, $0)
+        } ?? "--"
+
+        let valueAttrs: [NSAttributedString.Key: Any] = [
+            .font: valueFont,
+            .foregroundColor: color
+        ]
+
         let size = (text as NSString).size(withAttributes: valueAttrs)
+
         let boxMinX: CGFloat = isLeft ? 0 : notch + 2
         let boxWidth = w - notch - 2
-        (text as NSString).draw(at: CGPoint(x: boxMinX + (boxWidth - size.width) / 2,
-                                            y: midY - size.height / 2),
-                                withAttributes: valueAttrs)
+
+        (text as NSString).draw(
+            at: CGPoint(
+                x: boxMinX + (boxWidth - size.width) / 2,
+                y: midY - size.height / 2
+            ),
+            withAttributes: valueAttrs
+        )
+
         ctx.restoreGState()
     }
 }
