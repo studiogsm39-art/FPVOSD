@@ -412,7 +412,7 @@ final class OSDRenderer {
         ctx.saveGState()
         ctx.translateBy(x: rect.minX, y: rect.minY)
         ctx.clip(to: full)
-        ctx.beginTransparencyLayer(in: full, auxInfo: nil)
+        ctx.beginTransparencyLayer(in: full, auxiliaryInfo: nil)
 
         // Засечки и подписи
         let ticks = UIBezierPath()
